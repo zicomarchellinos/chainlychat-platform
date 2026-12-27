@@ -38,7 +38,7 @@ service cloud.firestore {
       // (Versi terbit sebelumnya menolak query itu: permission-denied,
       // terbukti via REST 27 Des 2026; client v1.3.4 punya fallback
       // penemuan chat per pasangan profil sampai rules ini terbit.)
-      allow get: if signedIn() && request.auth.uid in resource.data.participants;
+      allow get: if signedIn() && (resource == null || request.auth.uid in resource.data.participants);
       allow list: if signedIn() && request.auth.uid in resource.data.participants;
       allow create: if signedIn()
         && request.auth.uid in request.resource.data.participants
@@ -75,6 +75,37 @@ service cloud.firestore {
           && request.resource.data.text.size() <= 2000
           && canSend();
         allow update, delete: if false;
+      }
+    }
+
+
+    // Grup asli v1.5.0: anggota saja, admin mengelola anggota.
+    match /chainlychat_groups/{groupId} {
+      function isMember() { return signedIn() && request.auth.uid in resource.data.members; }
+      allow get: if signedIn() && (resource == null || request.auth.uid in resource.data.members);
+      allow list: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn() && request.resource.data.admin == request.auth.uid
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members.size() >= 1 && request.resource.data.members.size() <= 256
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+      allow update: if isMember() && (request.auth.uid == resource.data.admin
+        || request.resource.data.members == resource.data.members);
+      allow delete: if signedIn() && request.auth.uid == resource.data.admin;
+      match /messages/{msgId} {
+        function grp() { return get(/databases/$(database)/documents/chainlychat_groups/$(groupId)).data; }
+        allow read: if signedIn() && request.auth.uid in grp().members;
+        allow create: if signedIn() && request.auth.uid in grp().members
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
+        allow update, delete: if false;
+      }
+      match /polls/{pollId} {
+        function grp2() { return get(/databases/$(database)/documents/chainlychat_groups/$(groupId)).data; }
+        allow read: if signedIn() && request.auth.uid in grp2().members;
+        allow create: if signedIn() && request.auth.uid in grp2().members
+          && request.resource.data.from == request.auth.uid;
+        allow update: if signedIn() && request.auth.uid in grp2().members;
+        allow delete: if signedIn() && request.auth.uid == grp2().admin;
       }
     }
 
