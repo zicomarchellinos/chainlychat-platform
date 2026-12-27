@@ -1,10 +1,10 @@
-# ChainlyChat
+# ChainlySocial
 
 Chat, grup, saluran, status, panggilan, kirim saldo ChainlyBank & poin di chat,
 Cari Teman Asli berbasis lokasi: radius 5/10/25/50 km atau **Semua Lokasi** (seluruh Indonesia/dunia, default), urut terdekat/nama/minat (v1.0.1).
 Login mandiri ChainlyChat (email/password, Google, atau tamu) — tidak memakai SSO. Tile di Chainly Super App membuka ChainlyChat dengan loginnya sendiri.
 
-- Live: https://zmsg.my.id/chainlychat/
+- Live: https://zmsg.my.id/chainlysocial/ (link lama /chainlychat/ redirect ke sini)
 - Super App: https://zmsg.my.id/chainlysuperapp/
 - ID|EN, mode gelap/terang, PWA (install + offline shell), mobile-first.
 
@@ -127,3 +127,13 @@ Chat realtime Teman Asli (onSnapshot, typing, presence, read receipts, unread li
   chat, tombol Chat dari profil/postingan.
 - **Parent perlu publish `firestore.rules` v1.9.0** (termasuk v1.8.0 bila
   belum) di Console project `chainlychat`.
+
+
+## v2.0.0 Rebranding ChainlySocial (27 Des 2026 malam)
+- Nama tampil di semua UI/login/register/profil/About/PWA: **ChainlySocial**
+  (dulu ChainlyChat). URL utama `/chainlysocial/`, `/chainlychat/` redirect
+  (query/hash diteruskan) agar link lama tetap jalan.
+- Repo tetap slug `chainlychat-platform` dan Firebase project tetap
+  `chainlychat` (internal), koleksi Firestore & kunci localStorage tidak
+  berubah sehingga data akun/chat pengguna tetap utuh.
+- Portfolio card, Ecosystem, dan tile Super App menjadi ChainlySocial.

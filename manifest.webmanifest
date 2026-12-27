@@ -1,7 +1,7 @@
 {
- "name": "ChainlyChat",
- "short_name": "ChainlyChat",
- "description": "Chat, grup, panggilan, kirim saldo & poin, cari teman virtual AI dan teman asli sekitar.",
+ "name": "ChainlySocial",
+ "short_name": "ChainlySocial",
+ "description": "Chat, live streaming, feed postingan, follow, stories, channel, komunitas, game, dan cari teman asli sekitar.",
  "lang": "id",
  "start_url": "./",
  "scope": "./",
