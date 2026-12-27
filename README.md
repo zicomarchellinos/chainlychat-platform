@@ -1,7 +1,7 @@
 # ChainlyChat
 
 Chat, grup, saluran, status, panggilan, kirim saldo ChainlyBank & poin di chat,
-Cari Teman Virtual (AI berlabel) dan Teman Asli Sekitar berbasis lokasi.
+Cari Teman Virtual (AI berlabel) dan Teman Asli berbasis lokasi: radius 5/10/25/50 km atau **Semua Lokasi** (seluruh Indonesia/dunia, default), urut terdekat/nama/minat (v1.0.1).
 Terhubung ChainlySSO (1 login semua aplikasi) dan Chainly Super App.
 
 - Live: https://zmsg.my.id/chainlychat/
