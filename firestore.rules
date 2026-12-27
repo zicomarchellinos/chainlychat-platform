@@ -1,5 +1,6 @@
 rules_version = '2';
 // ChainlyChat — Teman Asli Sekitar + chat asli antar HP.
+// Project Firebase khusus: chainlychat (Firestore asia-southeast2 Jakarta).
 // Deploy: Firebase Console > Firestore Database > Rules > paste > Publish,
 // atau: firebase deploy --only firestore:rules
 // Prasyarat: Authentication > Sign-in method > Anonymous = Enable.
