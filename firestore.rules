@@ -7,6 +7,8 @@ rules_version = '2';
 // v1.6.0: akun di chainlychat_users/{uid} owner-only; profil publik tanpa email.
 // v1.8.0: stories, channel, komunitas, transfer klaim, terjadwal, ruang suara, game.
 // v1.9.0: live streaming, follow, feed postingan.
+// v2.2.0: username unik chainlychat_usernames, cari nama/@username,
+// follow/unfollow/block, badge verified hanya bila liveness di users doc.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -25,7 +27,21 @@ service cloud.firestore {
         && (!('verifiedHuman' in d) || d.verifiedHuman is bool)
         && (!('verifiedHumanAt' in d) || d.verifiedHumanAt is number)
         && (!('verifyMethod' in d) || (d.verifyMethod is string && d.verifyMethod.size() <= 40))
-        && (!('verifyLevel' in d) || (d.verifyLevel is string && d.verifyLevel.size() <= 40));
+        && (!('verifyLevel' in d) || (d.verifyLevel is string && d.verifyLevel.size() <= 40))
+        && (!('username' in d) || d.username == ''
+            || (d.username is string && d.username.matches('^[a-z0-9_]{3,20}$')))
+        && (!('nicknameLower' in d) || (d.nicknameLower is string && d.nicknameLower.size() <= 30))
+        // Badge verified tidak bisa dipalsukan dari edit profil: true hanya
+        // bila dokumen akun pemilik (chainlychat_users) sudah verifiedHuman
+        // dari proses liveness/Face ID.
+        && (!('verifiedHuman' in d) || d.verifiedHuman == false
+            || (exists(/databases/$(database)/documents/chainlychat_users/$(request.auth.uid))
+                && get(/databases/$(database)/documents/chainlychat_users/$(request.auth.uid)).data.get('verifiedHuman', false) == true));
+    }
+    function verifiedOk(v) {
+      return v == false
+        || (exists(/databases/$(database)/documents/chainlychat_users/$(request.auth.uid))
+            && get(/databases/$(database)/documents/chainlychat_users/$(request.auth.uid)).data.get('verifiedHuman', false) == true);
     }
 
     // Data akun ChainlyChat v1.6.0: HANYA pemilik yang bisa baca/tulis.
@@ -37,7 +53,7 @@ service cloud.firestore {
         && request.resource.data.uid == uid
         && request.resource.data.keys().hasOnly(
              ['uid','name','email','provider','createdAt','lastLoginAt',
-              'lastSeen','updatedAt','fcmToken','photoData','totpEnabled',
+              'lastSeen','updatedAt','fcmToken','photoData','username','totpEnabled',
               'totpSecretEnc','totpEnabledAt','recoveryHashes',
               'verifiedHuman','verifiedHumanAt','verifyMethod','webauthnIdHash'])
         && request.resource.data.name is string
@@ -55,6 +71,10 @@ service cloud.firestore {
         && (!('photoData' in request.resource.data)
             || (request.resource.data.photoData is string
                 && request.resource.data.photoData.size() <= 280000))
+        && (!('username' in request.resource.data)
+            || request.resource.data.username == ''
+            || (request.resource.data.username is string
+                && request.resource.data.username.matches('^[a-z0-9_]{3,20}$')))
         && (!('totpEnabled' in request.resource.data)
             || request.resource.data.totpEnabled is bool)
         && (!('totpSecretEnc' in request.resource.data)
@@ -78,6 +98,18 @@ service cloud.firestore {
       allow read: if signedIn() && (resource.data.visible == true || isOwner(uid));
       allow create, update: if isOwner(uid) && validProfile(request.resource.data);
       allow delete: if isOwner(uid);
+    }
+
+    // Username unik v2.2.0: doc id = username, pemilik saja yang klaim/lepas.
+    match /chainlychat_usernames/{username} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username
+        && username.matches('^[a-z0-9_]{3,20}$');
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.username == username;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
     // Chat 1-1: hanya peserta yang bisa membaca/menulis.
@@ -165,7 +197,10 @@ service cloud.firestore {
 
     // Blokir & laporan: tulis milik sendiri saja.
     match /chainlychat_blocks/{uid} {
-      allow read, write: if isOwner(uid);
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.blocked is list
+        && request.resource.data.blocked.size() <= 500;
     }
     match /chainlychat_reports/{reportId} {
       allow create: if signedIn()
@@ -188,7 +223,9 @@ service cloud.firestore {
         && request.resource.data.expiresAt <= request.time.toMillis() + 90000000
         && (!('mediaData' in request.resource.data)
             || (request.resource.data.mediaData is string
-                && request.resource.data.mediaData.size() <= 650000));
+                && request.resource.data.mediaData.size() <= 650000))
+        && (!('verifiedHuman' in request.resource.data)
+            || verifiedOk(request.resource.data.verifiedHuman));
       allow update: if false;
       allow delete: if signedIn() && request.auth.uid == resource.data.uid;
       match /viewers/{viewerUid} {
@@ -364,7 +401,9 @@ service cloud.firestore {
         && request.resource.data.following != request.auth.uid
         && followId == request.auth.uid + '_' + request.resource.data.following;
       allow update: if false;
-      allow delete: if signedIn() && request.auth.uid == resource.data.follower;
+      // Blokir memutus follow dua arah: yang diikuti juga boleh menghapus.
+      allow delete: if signedIn() && (request.auth.uid == resource.data.follower
+        || request.auth.uid == resource.data.following);
     }
     match /chainlychat_posts/{postId} {
       allow read: if signedIn();
@@ -375,7 +414,9 @@ service cloud.firestore {
         && request.resource.data.text.size() <= 1000
         && (!('mediaData' in request.resource.data)
             || (request.resource.data.mediaData is string
-                && request.resource.data.mediaData.size() <= 650000));
+                && request.resource.data.mediaData.size() <= 650000))
+        && (!('verifiedHuman' in request.resource.data)
+            || verifiedOk(request.resource.data.verifiedHuman));
       allow update: if signedIn()
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.diff(resource.data).affectedKeys()

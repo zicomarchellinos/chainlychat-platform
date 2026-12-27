@@ -1,5 +1,21 @@
 # ChainlySocial
 
+**v2.2.0 — username unik, cari nama/@username, Follow/Unfollow/Block, badge verified:**
+Edit Profil bisa pasang @username unik (huruf kecil/angka/underscore 3-20,
+klaim di `chainlychat_usernames`, ganti melepas yang lama; fallback simpan di
+profil bila rules belum terbit). Cari Teman + Jelajahi: kotak cari besar,
+ketik nama akun atau @username, hasil realtime kartu foto/nama/@username/badge
+dengan Follow/Unfollow, Chat, Profil, menu ⋯ Blokir/Buka Blokir (konfirmasi;
+blokir memutus follow dua arah, menyembunyikan postingan/status/chat, daftar
+di Profil > Keamanan > Pengguna Diblokir, tersimpan `chainlychat_blocks`).
+Deep link `?u=username` membuka profil. Badge verified biru ✓ di samping
+nama/@username di profil, cari teman, feed, komentar, chat, live, channel,
+komunitas, status — hanya bila liveness/Face ID selesai (`verifiedHuman`),
+profil sendiri menampilkan Belum Verified + tombol Verify Liveness atau
+Verified sejak tanggal; rules menolak badge palsu dari edit profil biasa
+(true hanya bila dokumen akun sudah verifiedHuman).
+Rules v2.2.0 di `firestore.rules` perlu diterbitkan parent di Console.
+
 **v2.1.0 — rombak UI/UX gabungan Facebook + Instagram** (biru-putih Chainly):
 Beranda ala FB (stories ring IG, composer "Apa yang kamu pikirkan?", feed
 like/komentar/bagikan, Live Sekarang, saran teman, komunitas/channel),
