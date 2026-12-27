@@ -39,5 +39,8 @@ Terhubung ChainlySSO (1 login semua aplikasi) dan Chainly Super App.
 Sebelum dua langkah itu, aplikasi menampilkan status jujur
 "Firebase belum diaktifkan" dan tidak mengarang daftar pengguna.
 
+## v1.2.0
+- Belum login ChainlySSO: buka ChainlyChat langsung diarahkan ke halaman login ChainlySSO (`/chainlyid/?authorize=chainlychat&redirect=/chainlychat/`), setelah login kembali otomatis. Logout kembali ke SSO. Anti redirect-loop bila login dibatalkan.
+
 ## v1.1.0
 Chat realtime Teman Asli (onSnapshot, typing, presence, read receipts, unread live). Daftar Chat hanya chat asli; chat bot disembunyikan default, toggle "Tampilkan chat bot" di Pengaturan.
