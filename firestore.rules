@@ -6,6 +6,7 @@ rules_version = '2';
 // Prasyarat: Authentication > Email/Password + Anonymous = Enable.
 // v1.6.0: akun di chainlychat_users/{uid} owner-only; profil publik tanpa email.
 // v1.8.0: stories, channel, komunitas, transfer klaim, terjadwal, ruang suara, game.
+// v1.9.0: live streaming, follow, feed postingan.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -321,6 +322,73 @@ service cloud.firestore {
         && request.resource.data.players == resource.data.players
         && request.resource.data.type == resource.data.type;
       allow delete: if signedIn() && request.auth.uid in resource.data.players;
+    }
+
+    // ===== v1.9.0: live streaming + sosial follow/feed =====
+    match /chainlychat_lives/{liveId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.host == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() <= 60
+        && request.resource.data.active == true;
+      allow update: if signedIn()
+        && request.resource.data.host == resource.data.host
+        && (request.auth.uid == resource.data.host
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hearts']));
+      allow delete: if signedIn() && request.auth.uid == resource.data.host;
+      match /viewers/{viewerUid} {
+        allow read: if signedIn();
+        allow create, update, delete: if isOwner(viewerUid);
+      }
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 200;
+        allow update, delete: if false;
+      }
+      match /signals/{signalId} {
+        allow read: if signedIn() && (request.auth.uid == resource.data.to
+          || request.auth.uid == resource.data.from);
+        allow create: if signedIn() && request.resource.data.from == request.auth.uid
+          && request.resource.data.type in ['offer','answer','ice']
+          && request.resource.data.data is string
+          && request.resource.data.data.size() <= 20000;
+        allow update, delete: if false;
+      }
+    }
+    match /chainlychat_follows/{followId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.follower == request.auth.uid
+        && request.resource.data.following is string
+        && request.resource.data.following != request.auth.uid
+        && followId == request.auth.uid + '_' + request.resource.data.following;
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == resource.data.follower;
+    }
+    match /chainlychat_posts/{postId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 1000
+        && (!('mediaData' in request.resource.data)
+            || (request.resource.data.mediaData is string
+                && request.resource.data.mediaData.size() <= 650000));
+      allow update: if signedIn()
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['likes','commentCount']);
+      allow delete: if signedIn() && request.auth.uid == resource.data.uid;
+      match /comments/{commentId} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 500;
+        allow update, delete: if false;
+      }
     }
 
   }

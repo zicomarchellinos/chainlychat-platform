@@ -115,3 +115,15 @@ Chat realtime Teman Asli (onSnapshot, typing, presence, read receipts, unread li
 - **Parent perlu publish `firestore.rules` v1.8.0** di Console project
   `chainlychat`; sebelum itu koleksi baru ditolak 403 (terbukti REST dua akun
   anonim 27 Des 2026 malam).
+
+## v1.9.0 (27 Des 2026 malam)
+- 🔴 Live streaming (`chainlychat_lives` + `viewers`/`comments`/`signals`):
+  host kamera/mic atau audio-only, penonton gabung WebRTC mesh maks ~8
+  (tanpa SFU/TURN), komentar realtime, reaksi hati, jumlah penonton,
+  akhiri live, daftar Live Sekarang di ✨ Fitur.
+- 📰 Sosial: Follow/Unfollow (`chainlychat_follows`), follower/following di
+  profil sosial, feed postingan diikuti + semua (`chainlychat_posts` +
+  `comments`), posting teks/foto terkompresi, like, komentar, bagikan ke
+  chat, tombol Chat dari profil/postingan.
+- **Parent perlu publish `firestore.rules` v1.9.0** (termasuk v1.8.0 bila
+  belum) di Console project `chainlychat`.
