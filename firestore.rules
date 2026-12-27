@@ -1,0 +1,70 @@
+rules_version = '2';
+// ChainlyChat — Teman Asli Sekitar + chat asli antar HP.
+// Deploy: Firebase Console > Firestore Database > Rules > paste > Publish,
+// atau: firebase deploy --only firestore:rules
+// Prasyarat: Authentication > Sign-in method > Anonymous = Enable.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function validProfile(d) {
+      return d.nickname is string && d.nickname.size() >= 1 && d.nickname.size() <= 30
+        && d.city is string && d.city.size() <= 40
+        && d.visible is bool
+        && d.lat is number && d.lat >= -90 && d.lat <= 90
+        && d.lng is number && d.lng >= -180 && d.lng <= 180
+        && (!('bio' in d) || (d.bio is string && d.bio.size() <= 90))
+        && (!('interests' in d) || (d.interests is list && d.interests.size() <= 7));
+    }
+
+    // Profil Teman Asli: hanya profil visible yang bisa dibaca user login,
+    // hanya pemilik yang bisa menulis/menghapus profilnya sendiri.
+    // lat/lng yang disimpan client adalah koordinat kasar (2 desimal, ~1 km).
+    match /chainlychat_profiles/{uid} {
+      allow read: if signedIn() && (resource.data.visible == true || isOwner(uid));
+      allow create, update: if isOwner(uid) && validProfile(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    // Chat 1-1: hanya peserta yang bisa membaca/menulis.
+    match /chainlychat_chats/{chatId} {
+      function isParticipant() {
+        return signedIn() && request.auth.uid in resource.data.participants;
+      }
+      allow read: if isParticipant();
+      allow create: if signedIn()
+        && request.auth.uid in request.resource.data.participants
+        && request.resource.data.participants.size() == 2;
+      allow update: if isParticipant()
+        && request.resource.data.participants == resource.data.participants;
+      allow delete: if false;
+
+      match /messages/{msgId} {
+        function chatParticipants() {
+          return get(/databases/$(database)/documents/chainlychat_chats/$(chatId)).data.participants;
+        }
+        allow read: if signedIn() && request.auth.uid in chatParticipants();
+        allow create: if signedIn()
+          && request.auth.uid in chatParticipants()
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 2000;
+        allow update, delete: if false;
+      }
+    }
+
+    // Blokir & laporan: tulis milik sendiri saja.
+    match /chainlychat_blocks/{uid} {
+      allow read, write: if isOwner(uid);
+    }
+    match /chainlychat_reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.reason is string
+        && request.resource.data.reason.size() <= 200;
+      allow read, update, delete: if false;
+    }
+  }
+}
