@@ -46,6 +46,11 @@ Match Friends. Cache chat/profil project lama dibersihkan otomatis di client.
 Sebelum dua langkah itu, aplikasi menampilkan status jujur
 "Firebase belum diaktifkan" dan tidak mengarang daftar pengguna.
 
+## v1.4.1
+
+- Fix match `permission-denied`: `openRealChat` langsung membuat chat bila pengecekan awal ditolak (chat belum ada di server), mengambil ulang bila sudah dibuat pihak lain.
+- Riwayat versi di Profil diperbaiki (tidak lagi menampilkan kode mentah).
+
 ## v1.4.0
 - Migrasi ke Firebase project khusus `chainlychat` (Jakarta), config baru,
   cache realChats/profil lama dibersihkan, uid anonim baru.
