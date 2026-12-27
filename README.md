@@ -1,8 +1,8 @@
 # ChainlyChat
 
 Chat, grup, saluran, status, panggilan, kirim saldo ChainlyBank & poin di chat,
-Cari Teman Virtual (AI berlabel) dan Teman Asli berbasis lokasi: radius 5/10/25/50 km atau **Semua Lokasi** (seluruh Indonesia/dunia, default), urut terdekat/nama/minat (v1.0.1).
-Terhubung ChainlySSO (1 login semua aplikasi) dan Chainly Super App.
+Cari Teman Asli berbasis lokasi: radius 5/10/25/50 km atau **Semua Lokasi** (seluruh Indonesia/dunia, default), urut terdekat/nama/minat (v1.0.1).
+Login mandiri ChainlyChat (email/password, Google, atau tamu) — tidak memakai SSO. Tile di Chainly Super App membuka ChainlyChat dengan loginnya sendiri.
 
 - Live: https://zmsg.my.id/chainlychat/
 - Super App: https://zmsg.my.id/chainlysuperapp/
@@ -59,7 +59,7 @@ Sebelum dua langkah itu, aplikasi menampilkan status jujur
 - Permintaan Chat: orang asing bisa chat duluan dari Cari Teman Asli, masuk history tab Permintaan dengan notifikasi Terima/Tolak/Blokir. Maks 3 pesan sebelum diterima, penerima tidak bisa balas sebelum menerima, ditolak tidak bisa kirim lagi. Field Firestore `status` (requested/accepted/rejected) + `requestedBy`; rules yang sudah terbit mengizinkan peserta update status, tidak perlu ubah rules.
 
 ## v1.2.0
-- Belum login ChainlySSO: buka ChainlyChat langsung diarahkan ke halaman login ChainlySSO (`/chainlyid/?authorize=chainlychat&redirect=/chainlychat/`), setelah login kembali otomatis. Logout kembali ke SSO. Anti redirect-loop bila login dibatalkan.
+- Belum login: halaman Login/Register ChainlyChat (`?auth=login` / `?auth=register`), email/password, Google, lupa password, atau tamu.
 
 ## v1.1.0
 Chat realtime Teman Asli (onSnapshot, typing, presence, read receipts, unread live). Daftar Chat hanya chat asli; chat bot disembunyikan default, toggle "Tampilkan chat bot" di Pengaturan.
@@ -76,3 +76,20 @@ Chat realtime Teman Asli (onSnapshot, typing, presence, read receipts, unread li
   bitrate rendah, target data-URL <600 KB, disimpan sebagai
   `mediaType`/`mediaData`/`mediaDur` di dokumen pesan dengan
   `text` `[Foto]`/`[Voice]`. Penerima merender `<img>`/`<audio>`.
+
+## v1.7.0 (27 Des 2026 malam)
+- Login mandiri penuh: halaman Login/Register, Google (provider aktif, domain
+  `zmsg.my.id`), email/password + konfirmasi + tampil/sembunyi password,
+  lupa password, tamu. Pengguna tamu lama tetap lanjut, bisa tautkan email/Google
+  tanpa kehilangan chat.
+- Data akun di Firestore `chainlychat_users/{uid}` (owner-only): uid, nama,
+  email, provider, createdAt, lastLoginAt, lastSeen, fcmToken, foto, status
+  2FA, badge manusia. Profil publik `chainlychat_profiles` terpisah, tanpa email,
+  hanya foto + badge Manusia Terverifikasi.
+- Profil: ganti password (re-auth), 2FA TOTP authenticator + kode pemulihan
+  sekali tampil (2FA tingkat aplikasi; MFA resmi Firebase butuh Identity
+  Platform), foto profil kamera/upload persegi <200 KB, Verify Face ID
+  (WebAuthn platform bila tersedia) + liveness kamera; wajah mentah tidak
+  disimpan ke server.
+- **Parent perlu publish `firestore.rules` terbaru** (chainlychat_users
+  owner-only + field foto/2FA/badge) di Console project `chainlychat`.
