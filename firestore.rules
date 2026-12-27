@@ -32,7 +32,13 @@ service cloud.firestore {
       function isParticipant() {
         return signedIn() && request.auth.uid in resource.data.participants;
       }
-      allow read: if isParticipant();
+      // get + list dipisah dan ditulis kanonis agar query
+      // where("participants","array-contains",uid) bisa dibuktikan rules.
+      // (Versi terbit sebelumnya menolak query itu: permission-denied,
+      // terbukti via REST 27 Des 2026; client v1.3.4 punya fallback
+      // penemuan chat per pasangan profil sampai rules ini terbit.)
+      allow get: if signedIn() && request.auth.uid in resource.data.participants;
+      allow list: if signedIn() && request.auth.uid in resource.data.participants;
       allow create: if signedIn()
         && request.auth.uid in request.resource.data.participants
         && request.resource.data.participants.size() == 2;
