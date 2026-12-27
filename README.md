@@ -39,6 +39,9 @@ Terhubung ChainlySSO (1 login semua aplikasi) dan Chainly Super App.
 Sebelum dua langkah itu, aplikasi menampilkan status jujur
 "Firebase belum diaktifkan" dan tidak mengarang daftar pengguna.
 
+## v1.3.0
+- Permintaan Chat: orang asing bisa chat duluan dari Cari Teman Asli, masuk history tab Permintaan dengan notifikasi Terima/Tolak/Blokir. Maks 3 pesan sebelum diterima, penerima tidak bisa balas sebelum menerima, ditolak tidak bisa kirim lagi. Field Firestore `status` (requested/accepted/rejected) + `requestedBy`; rules yang sudah terbit mengizinkan peserta update status, tidak perlu ubah rules.
+
 ## v1.2.0
 - Belum login ChainlySSO: buka ChainlyChat langsung diarahkan ke halaman login ChainlySSO (`/chainlyid/?authorize=chainlychat&redirect=/chainlychat/`), setelah login kembali otomatis. Logout kembali ke SSO. Anti redirect-loop bila login dibatalkan.
 
