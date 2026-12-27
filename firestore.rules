@@ -5,6 +5,7 @@ rules_version = '2';
 // atau: firebase deploy --only firestore:rules
 // Prasyarat: Authentication > Email/Password + Anonymous = Enable.
 // v1.6.0: akun di chainlychat_users/{uid} owner-only; profil publik tanpa email.
+// v1.8.0: stories, channel, komunitas, transfer klaim, terjadwal, ruang suara, game.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -172,5 +173,155 @@ service cloud.firestore {
         && request.resource.data.reason.size() <= 200;
       allow read, update, delete: if false;
     }
+    // ===== v1.8.0: stories, channel, komunitas, transfer, terjadwal,
+    // ruang suara, game =====
+    // Status 24 jam: baca user login, tulis/hapus pemilik, penonton
+    // mencatat dirinya; pemilik membaca daftar penonton.
+    match /chainlychat_stories/{storyId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.text is string && request.resource.data.text.size() <= 140
+        && request.resource.data.mediaType in ['text','image','video']
+        && request.resource.data.expiresAt is number
+        && request.resource.data.expiresAt <= request.time.toMillis() + 90000000
+        && (!('mediaData' in request.resource.data)
+            || (request.resource.data.mediaData is string
+                && request.resource.data.mediaData.size() <= 650000));
+      allow update: if false;
+      allow delete: if signedIn() && request.auth.uid == resource.data.uid;
+      match /viewers/{viewerUid} {
+        allow read: if signedIn() && (request.auth.uid == viewerUid
+          || request.auth.uid == get(/databases/$(database)/documents/chainlychat_stories/$(storyId)).data.uid);
+        allow create, update: if isOwner(viewerUid)
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 40;
+        allow delete: if isOwner(viewerUid);
+      }
+    }
+
+    // Channel publik satu arah: semua login baca, pemilik posting,
+    // pengikut hanya mengubah daftar followers, reaksi per user.
+    match /chainlychat_channels/{channelId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.followers is list
+        && request.resource.data.followers.size() <= 10000;
+      allow update: if signedIn()
+        && request.resource.data.owner == resource.data.owner
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['followers'])
+        && request.resource.data.followers is list
+        && request.resource.data.followers.size() <= 10000;
+      allow delete: if signedIn() && request.auth.uid == resource.data.owner;
+      match /posts/{postId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.auth.uid == get(/databases/$(database)/documents/chainlychat_channels/$(channelId)).data.owner
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 1000;
+        allow update: if signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
+        allow delete: if signedIn()
+          && request.auth.uid == get(/databases/$(database)/documents/chainlychat_channels/$(channelId)).data.owner;
+      }
+    }
+
+    // Komunitas kota/kampus/hobi + event RSVP.
+    match /chainlychat_communities/{communityId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.category in ['kota','kampus','hobi']
+        && request.resource.data.members is list
+        && request.resource.data.members.size() <= 10000;
+      allow update: if signedIn()
+        && request.resource.data.owner == resource.data.owner
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && request.resource.data.members is list
+        && request.resource.data.members.size() <= 10000;
+      allow delete: if signedIn() && request.auth.uid == resource.data.owner;
+      match /events/{eventId} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/chainlychat_communities/$(communityId)).data.members
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 60;
+        allow update: if signedIn()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rsvp']);
+        allow delete: if signedIn() && request.auth.uid == resource.data.from;
+      }
+    }
+
+    // Transfer demo saldo/poin: pengirim buat, penerima klaim sekali.
+    match /chainlychat_transfers/{transferId} {
+      allow read: if signedIn() && (request.auth.uid == resource.data.from
+        || request.auth.uid == resource.data.to);
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string
+        && request.resource.data.kind in ['saldo','poin']
+        && request.resource.data.amount is number
+        && request.resource.data.amount > 0
+        && request.resource.data.amount <= 100000000
+        && request.resource.data.status == 'pending';
+      allow update: if signedIn() && request.auth.uid == resource.data.to
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'claimed'
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status','claimedAt']);
+      allow delete: if false;
+    }
+
+    // Chat terjadwal: milik sendiri saja.
+    match /chainlychat_scheduled/{schedId} {
+      allow read, delete: if signedIn() && request.auth.uid == resource.data.uid;
+      allow create, update: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.at is number;
+    }
+
+    // Ruang suara WebRTC mesh maks 6, sinyal antar peserta.
+    match /chainlychat_voice_rooms/{roomId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.host == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() <= 6;
+      allow update: if signedIn()
+        && request.resource.data.host == resource.data.host
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['participants','names','active'])
+        && request.resource.data.participants is list
+        && request.resource.data.participants.size() <= 6;
+      allow delete: if signedIn() && request.auth.uid == resource.data.host;
+      match /signals/{signalId} {
+        allow read: if signedIn() && (request.auth.uid == resource.data.to
+          || request.auth.uid == resource.data.from);
+        allow create: if signedIn() && request.resource.data.from == request.auth.uid
+          && request.resource.data.type in ['offer','answer','ice']
+          && request.resource.data.data is string
+          && request.resource.data.data.size() <= 20000;
+        allow update, delete: if false;
+      }
+    }
+
+    // Game bareng: hanya 2 pemain.
+    match /chainlychat_games/{gameId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.players;
+      allow create: if signedIn() && request.auth.uid in request.resource.data.players
+        && request.resource.data.players.size() == 2
+        && request.resource.data.type in ['suit','tebak','catur'];
+      allow update: if signedIn() && request.auth.uid in resource.data.players
+        && request.resource.data.players == resource.data.players
+        && request.resource.data.type == resource.data.type;
+      allow delete: if signedIn() && request.auth.uid in resource.data.players;
+    }
+
   }
 }

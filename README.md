@@ -93,3 +93,25 @@ Chat realtime Teman Asli (onSnapshot, typing, presence, read receipts, unread li
   disimpan ke server.
 - **Parent perlu publish `firestore.rules` terbaru** (chainlychat_users
   owner-only + field foto/2FA/badge) di Console project `chainlychat`.
+
+## v1.8.0 (27 Des 2026 malam)
+- ⭕ Status/Stories 24 jam foto/video/teks (`chainlychat_stories` + `viewers`),
+  pemilik lihat penonton, balas via chat.
+- 📣 Channel publik satu arah (`chainlychat_channels` + `posts`): pemilik
+  posting, pengikut + reaksi ❤️👍🔥😮.
+- 🏘️ Komunitas kota/kampus/hobi (`chainlychat_communities` + `events`):
+  gabung/keluar, event ketemuan + RSVP.
+- 💸 Kirim saldo/poin demo pakai PIN ChainlyBank (browser pengirim berkurang),
+  penerima **klaim** (`chainlychat_transfers`) agar masuk ke ChainlyBank/poin
+  browser-nya. Bukan uang sungguhan.
+- ⏰ Chat terjadwal (`chainlychat_scheduled`) + pengingat: terkirim saat
+  waktunya tiba selama aplikasi terbuka (belum ada server pengirim).
+- 🎙️ Ruang Suara (`chainlychat_voice_rooms` + `signals`): WebRTC mesh maks
+  6 orang, STUN publik tanpa TURN.
+- 🎮 Game bareng (`chainlychat_games`): suit skor/ronde, tebak kata, catur
+  aturan gerak dasar (tanpa rokade/en passant/skakmat otomatis), tersinkron.
+- ▦ Profil publik + QR `?add=<uid>`, scan QR kamera (BarcodeDetector) atau
+  tempel link.
+- **Parent perlu publish `firestore.rules` v1.8.0** di Console project
+  `chainlychat`; sebelum itu koleksi baru ditolak 403 (terbukti REST dua akun
+  anonim 27 Des 2026 malam).
