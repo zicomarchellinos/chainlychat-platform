@@ -1,5 +1,13 @@
 # ChainlySocial
 
+**v2.1.0 — rombak UI/UX gabungan Facebook + Instagram** (biru-putih Chainly):
+Beranda ala FB (stories ring IG, composer "Apa yang kamu pikirkan?", feed
+like/komentar/bagikan, Live Sekarang, saran teman, komunitas/channel),
+Profil ala IG (foto besar, postingan/follower/mengikuti, grid foto, highlight,
+Follow/Chat/Edit Profil), Jelajahi grid foto/video/live/orang, Reels vertikal,
+notifikasi, nav bawah 5: Beranda, Jelajahi, Buat (+), Chat, Profil.
+Semua fitur lama tetap ada di Buat + Menu Lainnya di Profil.
+
 Chat, grup, saluran, status, panggilan, kirim saldo ChainlyBank & poin di chat,
 Cari Teman Asli berbasis lokasi: radius 5/10/25/50 km atau **Semua Lokasi** (seluruh Indonesia/dunia, default), urut terdekat/nama/minat (v1.0.1).
 Login mandiri ChainlyChat (email/password, Google, atau tamu) — tidak memakai SSO. Tile di Chainly Super App membuka ChainlyChat dengan loginnya sendiri.
