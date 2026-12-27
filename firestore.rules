@@ -67,6 +67,8 @@ service cloud.firestore {
                 && request.auth.uid == chatData().get('requestedBy',''));
         }
         allow read: if signedIn() && request.auth.uid in chatParticipants();
+        // media v1.5.1: field ekstra mediaType/mediaData/mediaDur (data-URL
+        // terkompresi <600 KB) diizinkan; text tetap wajib [Foto]/[Voice].
         allow create: if signedIn()
           && request.auth.uid in chatParticipants()
           && request.resource.data.from == request.auth.uid
@@ -79,7 +81,7 @@ service cloud.firestore {
     }
 
 
-    // Grup asli v1.5.0: anggota saja, admin mengelola anggota.
+    // Grup asli v1.5.0 (terbit 27 Des 2026): anggota saja, admin mengelola anggota.
     match /chainlychat_groups/{groupId} {
       function isMember() { return signedIn() && request.auth.uid in resource.data.members; }
       allow get: if signedIn() && (resource == null || request.auth.uid in resource.data.members);

@@ -1,6 +1,7 @@
 rules_version = '2';
 // ChainlyChat v1.5.0 foto & voice asli. Deploy: Console > Storage > Rules.
-// Prasyarat: Storage diaktifkan (Spark) di project chainlychat.
+// CATATAN v1.5.1: Storage kini mewajibkan Blaze (berbayar), belum disetujui.
+// Client memakai fallback Firestore data-URL; file ini hanya bila Blaze aktif.
 service firebase.storage {
   match /b/{bucket}/o {
     match /chainlychat/{chatId}/{uid}/{file} {

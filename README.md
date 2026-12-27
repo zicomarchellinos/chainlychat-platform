@@ -63,3 +63,16 @@ Sebelum dua langkah itu, aplikasi menampilkan status jujur
 
 ## v1.1.0
 Chat realtime Teman Asli (onSnapshot, typing, presence, read receipts, unread live). Daftar Chat hanya chat asli; chat bot disembunyikan default, toggle "Tampilkan chat bot" di Pengaturan.
+
+## v1.5.1 (27 Des 2026 malam)
+- Rules `chainlychat_groups` diterbitkan di Console project `chainlychat`:
+  grup asli (buat/pesan/polling/vote) aktif, anggota saja.
+- VAPID Web Push certificate dibuat dan dipasang di client; token FCM
+  tersimpan ke profil (`fcmToken`). Push saat aplikasi tertutup masih
+  butuh pengirim server FCM (Cloud Functions/server), belum dipasang.
+- Firebase Storage sekarang mewajibkan Blaze (berbayar) dan belum
+  disetujui, jadi foto/voice asli memakai fallback gratis Firestore:
+  foto dikompresi canvas maks 1280px JPEG ~0.7, voice maks 60 detik
+  bitrate rendah, target data-URL <600 KB, disimpan sebagai
+  `mediaType`/`mediaData`/`mediaDur` di dokumen pesan dengan
+  `text` `[Foto]`/`[Voice]`. Penerima merender `<img>`/`<audio>`.
